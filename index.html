@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>🚗 养车成本统计系统</title>
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <style>
+        /* ===== 全局重置 & 基础 ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', Roboto, 'Helvetica Neue', sans-serif;
+            background: #f0f4f9;
+            color: #1a2332;
+            padding: 24px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+
+        /* ===== 头部 ===== */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 16px;
+            margin-bottom: 28px;
+            padding: 20px 28px;
+            background: linear-gradient(145deg, #1a2a4a, #0f1a2e);
+            border-radius: 20px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+            color: #fff;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .header-left .icon {
+            font-size: 36px;
+            line-height: 1;
+        }
+
+        .header-left h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .header-left h1 span {
+            font-weight: 300;
+            color: #8ab4ff;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: #b0c9e8;
+            background: rgba(255, 255, 255, 0.08);
+            padding: 8px 18px;
+            border-radius: 40px;
+            backdrop-filter: blur(4px);
+        }
+
+        .header-right .dot {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4ade80;
+            margin-right: 6px;
+            animation: pulse-dot 2s infinite;
+        }
+
+        @keyframes pulse-dot {
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 0.5;
+                transform: scale(0.85);
+            }
+        }
+
+        /* ===== 卡片通用 ===== */
+        .card {
+            background: #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+            padding: 24px 28px;
+            transition: box-shadow 0.25s;
+        }
+
+        .card:hover {
+            box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10);
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a2a4a;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title .badge {
+            background: #eef3fc;
+            color: #1a4a8a;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 2px 12px;
+            border-radius: 30px;
+            margin-left: auto;
+        }
+
+        /* ===== 表单区域 ===== */
+        .form-section {
+            margin-bottom: 28px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px 20px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .form-group label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #3d506e;
+            letter-spacing: 0.3px;
+        }
+
+        .form-group input,
+        .form-group select {
+            padding: 10px 14px;
+            border: 1.5px solid #dfe6ef;
+            border-radius: 12px;
+            font-size: 15px;
+            font-family: inherit;
+            background: #fafcff;
+            transition: border 0.2s, box-shadow 0.2s;
+            width: 100%;
+            color: #1a2332;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.15);
+            background: #fff;
+        }
+
+        .form-group input::placeholder {
+            color: #b0bed2;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 26px;
+            border: none;
+            border-radius: 40px;
+            font-size: 15px;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            transition: all 0.2s;
+            background: #eef3fc;
+            color: #1a2a4a;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #1a4a8a;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(26, 74, 138, 0.30);
+        }
+
+        .btn-primary:hover {
+            background: #0f3a6e;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(26, 74, 138, 0.35);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-success {
+            background: #16a34a;
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(22, 163, 74, 0.30);
+        }
+
+        .btn-success:hover {
+            background: #15803d;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: #dc2626;
+            color: #fff;
+        }
+
+        .btn-danger:hover {
+            background: #b91c1c;
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1.5px solid #dfe6ef;
+        }
+
+        .btn-outline:hover {
+            background: #f0f4f9;
+            border-color: #b0bed2;
+        }
+
+        .btn-sm {
+            padding: 6px 16px;
+            font-size: 13px;
+            border-radius: 30px;
+        }
+
+        .btn-icon {
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+
+        /* ===== 统计卡片 ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 16px;
+            margin-bottom: 28px;
+        }
+
+        .stat-item {
+            background: #fff;
+            border-radius: 16px;
+            padding: 18px 20px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+            border-left: 4px solid #3b82f6;
+            transition: transform 0.2s;
+        }
+
+        .stat-item:hover {
+            transform: translateY(-4px);
+        }
+
+        .stat-item .stat-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: #6b7e9e;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-item .stat-value {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f1a2e;
+            margin-top: 4px;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-item .stat-value .currency {
+            font-size: 16px;
+            font-weight: 500;
+            color: #6b7e9e;
+            margin-right: 2px;
+        }
+
+        .stat-item.color-fuel {
+            border-left-color: #22c55e;
+        }
+        .stat-item.color-maintain {
+            border-left-color: #3b82f6;
+        }
+        .stat-item.color-insure {
+            border-left-color: #f59e0b;
+        }
+        .stat-item.color-replace {
+            border-left-color: #ef4444;
+        }
+        .stat-item.color-total {
+            border-left-color: #8b5cf6;
+        }
+
+        /* ===== 图表区域 ===== */
+        .chart-section {
+            margin-bottom: 28px;
+        }
+
+        .chart-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .chart-box {
+            position: relative;
+            min-height: 280px;
+        }
+
+        .chart-box canvas {
+            width: 100% !important;
+            height: auto !important;
+            max-height: 300px;
+        }
+
+        .chart-toolbar {
+            display: flex;
+            gap: 12px;
+            margin-top: 14px;
+            flex-wrap: wrap;
+        }
+
+        /* ===== 表格区域 ===== */
+        .table-section {
+            margin-bottom: 28px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid #eef3fc;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 520px;
+        }
+
+        thead {
+            background: #f8faff;
+            border-bottom: 2px solid #eef3fc;
+        }
+
+        thead th {
+            padding: 14px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #1a2a4a;
+            font-size: 13px;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+        }
+
+        tbody td {
+            padding: 12px 16px;
+            border-bottom: 1px solid #f0f4f9;
+            color: #1a2332;
+            vertical-align: middle;
+        }
+
+        tbody tr:hover {
+            background: #f8fbff;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .type-badge {
+            display: inline-block;
+            padding: 3px 14px;
+            border-radius: 40px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .type-badge.fuel {
+            background: #dcfce7;
+            color: #15803d;
+        }
+        .type-badge.maintain {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .type-badge.insure {
+            background: #fef3c7;
+            color: #b45309;
+        }
+        .type-badge.replace {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .text-muted {
+            color: #8a9bb8;
+            font-size: 13px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #8a9bb8;
+        }
+
+        .empty-state .big-icon {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 12px;
+        }
+
+        .table-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .table-toolbar .info {
+            font-size: 14px;
+            color: #6b7e9e;
+        }
+
+        /* ===== Toast 提示 ===== */
+        .toast-container {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-width: 360px;
+        }
+
+        .toast {
+            padding: 14px 22px;
+            border-radius: 14px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+            animation: slideIn 0.35s ease forwards;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toast.success {
+            background: #16a34a;
+        }
+        .toast.error {
+            background: #dc2626;
+        }
+        .toast.info {
+            background: #2563eb;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .toast.hide {
+            animation: slideOut 0.3s ease forwards;
+        }
+
+        @keyframes slideOut {
+            from {
+                opacity: 1;
+                transform: translateX(0);
+            }
+            to {
+                opacity: 0;
+                transform: translateX(40px);
+            }
+        }
+
+        /* ===== 响应式 ===== */
+        @media (max-width: 900px) {
+            .chart-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 640px) {
+            body {
+                padding: 12px;
+            }
+            .header {
+                padding: 16px 18px;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            .header-left h1 {
+                font-size: 20px;
+            }
+            .header-right {
+                font-size: 12px;
+                padding: 6px 14px;
+                align-self: flex-start;
+            }
+            .card {
+                padding: 16px 18px;
+            }
+            .form-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .form-actions {
+                grid-column: 1 / -1;
+                justify-content: stretch;
+            }
+            .form-actions .btn {
+                flex: 1;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .stat-item .stat-value {
+                font-size: 20px;
+            }
+            .stat-item {
+                padding: 14px 16px;
+            }
+            .table-toolbar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .toast-container {
+                left: 12px;
+                right: 12px;
+                top: 12px;
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 420px) {
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+            .stats-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .header-left h1 {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 容器 ===== -->
+    <div class="container">
+
+        <!-- ===== 头部 ===== -->
+        <header class="header">
+            <div class="header-left">
+                <span class="icon">🚗</span>
+                <h1>养车成本 <span>统计系统</span></h1>
+            </div>
+            <div class="header-right">
+                <span class="dot"></span>
+                数据自动保存 · 本地存储
+            </div>
+        </header>
+
+        <!-- ===== 表单 ===== -->
+        <section class="card form-section">
+            <div class="card-title">
+                📝 添加记录
+                <span class="badge">所有字段必填</span>
+            </div>
+            <form id="recordForm" autocomplete="off">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label for="dateInput">📅 日期</label>
+                        <input type="date" id="dateInput" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="typeInput">📂 费用类型</label>
+                        <select id="typeInput" required>
+                            <option value="加油">⛽ 加油</option>
+                            <option value="保养">🔧 保养</option>
+                            <option value="保险">🛡️ 保险</option>
+                            <option value="换件">🔩 换件</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="amountInput">💰 金额 (元)</label>
+                        <input type="number" id="amountInput" placeholder="0.00" min="0.01" step="0.01" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="noteInput">📝 备注</label>
+                        <input type="text" id="noteInput" placeholder="如：日常加油" maxlength="30" />
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">➕ 添加记录</button>
+                        <button type="reset" class="btn btn-outline">🔄 清空</button>
+                    </div>
+                </div>
+            </form>
+        </section>
+
+        <!-- ===== 统计概览 ===== -->
+        <section class="stats-grid" id="statsGrid">
+            <div class="stat-item color-total">
+                <div class="stat-label">📊 总费用</div>
+                <div class="stat-value"><span class="currency">¥</span><span id="statTotal">0.00</span></div>
+            </div>
+            <div class="stat-item color-fuel">
+                <div class="stat-label">⛽ 加油</div>
+                <div class="stat-value"><span class="currency">¥</span><span id="statFuel">0.00</span></div>
+            </div>
+            <div class="stat-item color-maintain">
+                <div class="stat-label">🔧 保养</div>
+                <div class="stat-value"><span class="currency">¥</span><span id="statMaintain">0.00</span></div>
+            </div>
+            <div class="stat-item color-insure">
+                <div class="stat-label">🛡️ 保险</div>
+                <div class="stat-value"><span class="currency">¥</span><span id="statInsure">0.00</span></div>
+            </div>
+            <div class="stat-item color-replace">
+                <div class="stat-label">🔩 换件</div>
+                <div class="stat-value"><span class="currency">¥</span><span id="statReplace">0.00</span></div>
+            </div>
+        </section>
+
+        <!-- ===== 图表 ===== -->
+        <section class="card chart-section">
+            <div class="card-title">
+                📈 费用图表
+                <span class="badge">点击下载</span>
+            </div>
+            <div class="chart-grid">
+                <div class="chart-box">
+                    <canvas id="pieChart"></canvas>
+                    <div class="chart-toolbar">
+                        <button class="btn btn-success btn-sm" id="downloadPieBtn">⬇ 下载饼图</button>
+                    </div>
+                </div>
+                <div class="chart-box">
+                    <canvas id="barChart"></canvas>
+                    <div class="chart-toolbar">
+                        <button class="btn btn-success btn-sm" id="downloadBarBtn">⬇ 下载柱状图</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 数据表格 ===== -->
+        <section class="card table-section">
+            <div class="card-title">
+                📋 记录明细
+                <span class="badge" id="recordCount">0 条</span>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>日期</th>
+                            <th>类型</th>
+                            <th>金额 (¥)</th>
+                            <th>备注</th>
+                            <th style="text-align:center;">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tableBody">
+                        <!-- 由 JS 渲染 -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-toolbar">
+                <span class="info" id="tableInfo">共 0 条记录</span>
+                <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="btn btn-outline btn-sm" id="downloadCsvBtn">📥 下载表格 (CSV)</button>
+                    <button class="btn btn-danger btn-sm" id="clearAllBtn">🗑 清空所有</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===== 页脚 ===== -->
+        <footer style="text-align:center; padding:20px 0 8px; font-size:13px; color:#8a9bb8; border-top:1px solid #eef3fc; margin-top:12px;">
+            🚗 养车成本统计系统 · 数据仅保存在您的浏览器中
+        </footer>
+    </div>
+
+    <!-- ===== Toast 容器 ===== -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- ============================== JavaScript ============================== -->
+    <script>
+        (function() {
+            'use strict';
+
+            // ================================================================
+            //  1. 数据层
+            // ================================================================
+            const STORAGE_KEY = 'carCostRecords';
+            let records = [];
+
+            // 费用类型映射（用于显示）
+            const TYPE_MAP = {
+                '加油': 'fuel',
+                '保养': 'maintain',
+                '保险': 'insure',
+                '换件': 'replace'
+            };
+
+            // 加载数据
+            function loadRecords() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        records = JSON.parse(raw);
+                        // 确保每个记录都有 id
+                        records = records.filter(r => r && typeof r === 'object');
+                        records.forEach(r => {
+                            if (!r.id) r.id = Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                        });
+                    } else {
+                        records = [];
+                    }
+                } catch (_) {
+                    records = [];
+                }
+                // 按日期降序（最新在前）
+                records.sort((a, b) => new Date(b.date) - new Date(a.date));
+            }
+
+            function saveRecords() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                } catch (_) { /* ignore */ }
+            }
+
+            // 生成新 ID
+            function genId() {
+                return Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            }
+
+            // 添加记录
+            function addRecord(date, type, amount, note) {
+                const record = {
+                    id: genId(),
+                    date: date,
+                    type: type,
+                    amount: parseFloat(amount),
+                    note: note.trim() || '-'
+                };
+                records.push(record);
+                records.sort((a, b) => new Date(b.date) - new Date(a.date));
+                saveRecords();
+                return record;
+            }
+
+            // 删除记录
+            function deleteRecord(id) {
+                records = records.filter(r => r.id !== id);
+                saveRecords();
+            }
+
+            // 清空所有
+            function clearAllRecords() {
+                records = [];
+                saveRecords();
+            }
+
+            // 获取统计数据
+            function getStats() {
+                const total = records.reduce((sum, r) => sum + r.amount, 0);
+                const byType = {
+                    '加油': 0,
+                    '保养': 0,
+                    '保险': 0,
+                    '换件': 0
+                };
+                records.forEach(r => {
+                    if (byType.hasOwnProperty(r.type)) {
+                        byType[r.type] += r.amount;
+                    }
+                });
+                return { total, byType };
+            }
+
+            // 按月份聚合（用于趋势图）
+            function getMonthlyData() {
+                const map = {};
+                records.forEach(r => {
+                    const key = r.date.slice(0, 7); // YYYY-MM
+                    if (!map[key]) map[key] = 0;
+                    map[key] += r.amount;
+                });
+                // 排序
+                const sorted = Object.keys(map).sort();
+                return {
+                    labels: sorted,
+                    values: sorted.map(k => map[k])
+                };
+            }
+
+            // ================================================================
+            //  2. UI 渲染
+            // ================================================================
+            const $ = (sel) => document.querySelector(sel);
+            const $$ = (sel) => document.querySelectorAll(sel);
+
+            // 元素引用
+            const form = $('#recordForm');
+            const dateInput = $('#dateInput');
+            const typeInput = $('#typeInput');
+            const amountInput = $('#amountInput');
+            const noteInput = $('#noteInput');
+            const tableBody = $('#tableBody');
+            const recordCount = $('#recordCount');
+            const tableInfo = $('#tableInfo');
+            const statTotal = $('#statTotal');
+            const statFuel = $('#statFuel');
+            const statMaintain = $('#statMaintain');
+            const statInsure = $('#statInsure');
+            const statReplace = $('#statReplace');
+
+            // Toast
+            function showToast(message, type = 'info') {
+                const container = $('#toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast ${type}`;
+                const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+                toast.innerHTML = `${icons[type] || 'ℹ️'} ${message}`;
+                container.appendChild(toast);
+                setTimeout(() => {
+                    toast.classList.add('hide');
+                    setTimeout(() => toast.remove(), 350);
+                }, 2800);
+            }
+
+            // 格式化金额
+            function fmtMoney(val) {
+                return Number(val).toFixed(2);
+            }
+
+            // 渲染统计
+            function renderStats() {
+                const stats = getStats();
+                statTotal.textContent = fmtMoney(stats.total);
+                statFuel.textContent = fmtMoney(stats.byType['加油'] || 0);
+                statMaintain.textContent = fmtMoney(stats.byType['保养'] || 0);
+                statInsure.textContent = fmtMoney(stats.byType['保险'] || 0);
+                statReplace.textContent = fmtMoney(stats.byType['换件'] || 0);
+            }
+
+            // 渲染表格
+            function renderTable() {
+                if (records.length === 0) {
+                    tableBody.innerHTML = `
+                        <tr>
+                            <td colspan="5">
+                                <div class="empty-state">
+                                    <span class="big-icon">📭</span>
+                                    还没有记录，添加一笔吧！
+                                </div>
+                            </td>
+                        </tr>
+                    `;
+                    recordCount.textContent = '0 条';
+                    tableInfo.textContent = '共 0 条记录';
+                    return;
+                }
+
+                let html = '';
+                records.forEach(r => {
+                    const typeClass = TYPE_MAP[r.type] || 'fuel';
+                    html += `
+                        <tr>
+                            <td>${r.date}</td>
+                            <td><span class="type-badge ${typeClass}">${r.type}</span></td>
+                            <td><strong>${fmtMoney(r.amount)}</strong></td>
+                            <td>${r.note || '-'}</td>
+                            <td style="text-align:center;">
+                                <button class="btn btn-danger btn-sm btn-icon del-btn" data-id="${r.id}">🗑 删除</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tableBody.innerHTML = html;
+                recordCount.textContent = `${records.length} 条`;
+                tableInfo.textContent = `共 ${records.length} 条记录`;
+
+                // 绑定删除事件
+                tableBody.querySelectorAll('.del-btn').forEach(btn => {
+                    btn.addEventListener('click', function(e) {
+                        const id = this.dataset.id;
+                        if (confirm('确定要删除这条记录吗？')) {
+                            deleteRecord(id);
+                            refreshAll();
+                            showToast('已删除记录', 'success');
+                        }
+                    });
+                });
+            }
+
+            // ================================================================
+            //  3. 图表 (Chart.js)
+            // ================================================================
+            let pieChartInstance = null;
+            let barChartInstance = null;
+
+            // 颜色方案
+            const COLORS = {
+                fuel: '#22c55e',
+                maintain: '#3b82f6',
+                insure: '#f59e0b',
+                replace: '#ef4444'
+            };
+            const COLOR_LIST = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444'];
+            const TYPE_NAMES = ['加油', '保养', '保险', '换件'];
+
+            function renderCharts() {
+                const stats = getStats();
+                const byType = stats.byType;
+
+                // ---- 饼图 ----
+                const pieData = TYPE_NAMES.map(t => byType[t] || 0);
+                const pieLabels = TYPE_NAMES;
+                const pieColors = [COLORS.fuel, COLORS.maintain, COLORS.insure, COLORS.replace];
+
+                const pieCtx = document.getElementById('pieChart').getContext('2d');
+
+                if (pieChartInstance) {
+                    pieChartInstance.destroy();
+                }
+
+                pieChartInstance = new Chart(pieCtx, {
+                    type: 'pie',
+                    data: {
+                        labels: pieLabels,
+                        datasets: [{
+                            data: pieData,
+                            backgroundColor: pieColors,
+                            borderColor: '#fff',
+                            borderWidth: 2,
+                            hoverOffset: 8,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    padding: 14,
+                                    usePointStyle: true,
+                                    pointStyle: 'circle',
+                                    font: { size: 13 }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                        const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+                                        return `${ctx.label}: ¥${ctx.parsed.toFixed(2)} (${pct}%)`;
+                                    }
+                                }
+                            }
+                        },
+                        cutout: '40%',
+                    }
+                });
+
+                // ---- 柱状图 (月度趋势) ----
+                const monthly = getMonthlyData();
+                const barCtx = document.getElementById('barChart').getContext('2d');
+
+                if (barChartInstance) {
+                    barChartInstance.destroy();
+                }
+
+                const barColors = monthly.labels.map(() => '#3b82f6');
+
+                barChartInstance = new Chart(barCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: monthly.labels,
+                        datasets: [{
+                            label: '月度费用 (¥)',
+                            data: monthly.values,
+                            backgroundColor: barColors,
+                            borderColor: '#2563eb',
+                            borderWidth: 1.5,
+                            borderRadius: 6,
+                            barPercentage: 0.6,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(ctx) {
+                                        return `¥${ctx.parsed.y.toFixed(2)}`;
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function(val) { return '¥' + val; }
+                                }
+                            },
+                            x: {
+                                grid: { display: false }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // ================================================================
+            //  4. 下载功能
+            // ================================================================
+            function downloadChart(chartInstance, filename = 'chart.png') {
+                if (!chartInstance) {
+                    showToast('图表尚未加载', 'error');
+                    return;
+                }
+                try {
+                    const canvas = chartInstance.canvas;
+                    const link = document.createElement('a');
+                    link.download = filename;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                    showToast(`✅ 下载成功: ${filename}`, 'success');
+                } catch (_) {
+                    showToast('下载失败，请重试', 'error');
+                }
+            }
+
+            function downloadCSV() {
+                if (records.length === 0) {
+                    showToast('没有数据可下载', 'error');
+                    return;
+                }
+                // 表头
+                let csv = '\uFEFF日期,类型,金额(元),备注\n'; // BOM for Excel
+                records.forEach(r => {
+                    csv += `${r.date},${r.type},${r.amount},${r.note || ''}\n`;
+                });
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const link = document.createElement('a');
+                link.download = `养车成本_${new Date().toISOString().slice(0,10)}.csv`;
+                link.href = URL.createObjectURL(blob);
+                link.click();
+                URL.revokeObjectURL(link.href);
+                showToast('✅ 表格下载成功', 'success');
+            }
+
+            // ================================================================
+            //  5. 刷新全部
+            // ================================================================
+            function refreshAll() {
+                renderStats();
+                renderTable();
+                renderCharts();
+            }
+
+            // ================================================================
+            //  6. 事件绑定 & 初始化
+            // ================================================================
+
+            // 设置默认日期为今天
+            function setDefaultDate() {
+                const today = new Date();
+                const y = today.getFullYear();
+                const m = String(today.getMonth() + 1).padStart(2, '0');
+                const d = String(today.getDate()).padStart(2, '0');
+                dateInput.value = `${y}-${m}-${d}`;
+            }
+
+            // 表单提交
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const date = dateInput.value;
+                const type = typeInput.value;
+                const amount = parseFloat(amountInput.value);
+                const note = noteInput.value.trim() || '';
+
+                if (!date) {
+                    showToast('请选择日期', 'error');
+                    return;
+                }
+                if (!type) {
+                    showToast('请选择费用类型', 'error');
+                    return;
+                }
+                if (!amount || amount <= 0) {
+                    showToast('请输入有效的金额 (>0)', 'error');
+                    return;
+                }
+
+                addRecord(date, type, amount, note);
+                refreshAll();
+                showToast(`✅ 已添加 ${type} 费用 ¥${fmtMoney(amount)}`, 'success');
+
+                // 重置表单（保留日期和类型）
+                amountInput.value = '';
+                noteInput.value = '';
+                // 日期设为今天
+                setDefaultDate();
+                // 聚焦到金额
+                amountInput.focus();
+            });
+
+            // 清空所有
+            $('#clearAllBtn').addEventListener('click', function() {
+                if (records.length === 0) {
+                    showToast('已经没有数据了', 'info');
+                    return;
+                }
+                if (confirm('⚠️ 确定要清空所有数据吗？此操作不可恢复！')) {
+                    clearAllRecords();
+                    refreshAll();
+                    showToast('已清空所有数据', 'info');
+                }
+            });
+
+            // 下载饼图
+            $('#downloadPieBtn').addEventListener('click', function() {
+                downloadChart(pieChartInstance, `养车成本_饼图_${new Date().toISOString().slice(0,10)}.png`);
+            });
+
+            // 下载柱状图
+            $('#downloadBarBtn').addEventListener('click', function() {
+                downloadChart(barChartInstance, `养车成本_月度趋势_${new Date().toISOString().slice(0,10)}.png`);
+            });
+
+            // 下载 CSV
+            $('#downloadCsvBtn').addEventListener('click', downloadCSV);
+
+            // ================================================================
+            //  7. 启动
+            // ================================================================
+            loadRecords();
+            setDefaultDate();
+            refreshAll();
+
+            // 自动保存到 localStorage 已在 add/delete/clear 中触发
+
+            // 额外的：如果用户修改了日期，不额外操作
+
+            console.log(`🚗 养车成本统计系统已启动，当前 ${records.length} 条记录`);
+
+        })();
+    </script>
+
+</body>
+</html>
